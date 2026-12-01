@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="FeeqsBlog.Application/FeeqsBlog.Application.csproj" Id="92dbeb00-36e5-444c-a7d9-c1099d15fe14" />
     <Project Path="FeeqsBlog.Domain/FeeqsBlog.Domain.csproj" Id="fdd37899-6bb4-4373-b260-aea12adfaa50" />
+    <Project Path="FeeqsBlog.Infrastructure/FeeqsBlog.Infrastructure.csproj" Id="3417496c-dc61-4acb-89db-20da67415368" />
     <Project Path="FeeqsBlog.WebUI.Server/FeeqsBlog.WebUI.Server.csproj" />
   </Folder>
 </Solution>
