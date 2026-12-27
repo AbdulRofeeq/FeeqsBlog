@@ -1,6 +1,9 @@
 ﻿@using System.Net.Http
 @using System.Net.Http.Json
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
@@ -11,3 +14,10 @@
 @using FeeqsBlog.WebUI.Server.Components.Layout
 @using FeeqsBlog.Domain.Articles;
 @using FeeqsBlog.Application.Articles;
+@using MediatR
+@using FeeqsBlog.Application.Articles.GetArticles
+@using FeeqsBlog.Application.Articles.GetArticleById
+@using FeeqsBlog.Application.Articles.GetAllArticles
+@using FeeqsBlog.Application.Articles.CreateArticle
+@using FeeqsBlog.Application.Articles.UpdateArticle
+@using FeeqsBlog.Application.Articles.DeleteArticle

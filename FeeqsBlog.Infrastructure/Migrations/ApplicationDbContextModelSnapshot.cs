@@ -47,9 +47,14 @@ namespace FeeqsBlog.Infrastructure.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DatePublished");
+
+                    b.HasIndex("IsPublished");
 
                     b.ToTable("Articles");
                 });

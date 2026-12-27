@@ -1,32 +1,63 @@
 ﻿@page "/articles"
-@inject IArticleService ArticleService
+@inject ISender Sender
 @attribute [StreamRendering]
-<PageTitle>Articles</PageTitle>
-<h3>Articles</h3>
 
-@if (articles.Count == 0)
+<PageTitle>Articles</PageTitle>
+
+<section class="page-heading">
+    <span class="eyebrow">The journal</span>
+    <h1>Stories and ideas</h1>
+    <p>Notes on building, learning, and the work in between.</p>
+</section>
+
+@if (isLoading)
 {
-    <p><em>Loading...</em></p>
+    <div class="content-state"><p>Loading articles...</p></div>
+}
+else if (articles.Count == 0)
+{
+    <div class="content-state">
+        <h2>No stories yet</h2>
+        <p>The next article is on the way.</p>
+    </div>
 }
 else
 {
-    @foreach (var article in articles)
-    {
-        <h4>@article.Title</h4>
-        <p>@article.Content</p>
-        <small>@article.DatePublished</small>
-
-
-    }
+    <div class="article-grid">
+        @foreach (var article in articles)
+        {
+            <article class="article-card">
+                <time datetime="@article.DatePublished.ToString("yyyy-MM-dd")">
+                    @article.DatePublished.ToString("MMM d, yyyy")
+                </time>
+                <h2><a href="/articles/@article.Id">@article.Title</a></h2>
+                <p>@GetExcerpt(article.Content)</p>
+                <a class="text-link" href="/articles/@article.Id">Read article</a>
+            </article>
+        }
+    </div>
 }
-)
+
 @code {
-    private List<Article> articles = new List<Article>();
-    protected override async Task  OnInitializedAsync()
+    private List<Article> articles = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
     {
-        await Task.Delay(2000);
-        var result = await ArticleService.GetAllArticlesAsync();
-        if (result is not null)
-            articles = result;
+        articles = await Sender.Send(new GetArticlesQuery());
+        isLoading = false;
+    }
+
+    private static string GetExcerpt(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return "";
+        }
+
+        const int length = 180;
+        return content.Length <= length
+            ? content
+            : $"{content[..length].TrimEnd()}...";
     }
 }

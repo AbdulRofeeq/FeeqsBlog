@@ -1,0 +1,47 @@
+@page "/articles/{Id:int}"
+@inject ISender Sender
+
+<PageTitle>@(article?.Title ?? "Article")</PageTitle>
+
+@if (isLoading)
+{
+    <div class="content-state"><p>Loading article...</p></div>
+}
+else if (article is null)
+{
+    <div class="content-state">
+        <span class="eyebrow">404</span>
+        <h1>Article not found</h1>
+        <p>This story is unavailable or has not been published.</p>
+        <a class="text-link" href="/articles">Back to all articles</a>
+    </div>
+}
+else
+{
+    <article class="article-detail">
+        <a class="text-link back-link" href="/articles">All articles</a>
+        <header>
+            <span class="eyebrow">Journal</span>
+            <h1>@article.Title</h1>
+            <time datetime="@article.DatePublished.ToString("yyyy-MM-dd")">
+                @article.DatePublished.ToString("MMMM d, yyyy")
+            </time>
+        </header>
+        <div class="article-body">@article.Content</div>
+    </article>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Article? article;
+    private bool isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        article = await Sender.Send(new GetArticleByIdQuery(Id));
+        isLoading = false;
+    }
+}

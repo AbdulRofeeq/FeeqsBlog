@@ -1,23 +1,67 @@
 ﻿using FeeqsBlog.Domain.Articles;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace FeeqsBlog.Infrastructure.Repositories
 {
-    public class ArticleRepository : IArticleRepository
+    public sealed class ArticleRepository(ApplicationDbContext context) : IArticleRepository
     {
-        private readonly ApplicationDbContext _context;
-
-        public ArticleRepository(ApplicationDbContext context)
+        public async Task<List<Article>> GetPublishedArticlesAsync(CancellationToken cancellationToken = default)
         {
-            _context = context;
+            return await context.Articles
+                .AsNoTracking()
+                .Where(article => article.IsPublished)
+                .OrderByDescending(article => article.DatePublished)
+                .ToListAsync(cancellationToken);
         }
 
-        public async Task<List<Article>> GetAllArticlesAsync()
+        public async Task<List<Article>> GetAllArticlesAsync(CancellationToken cancellationToken = default)
         {
-           return await _context.Articles.ToListAsync();
+            return await context.Articles
+                .AsNoTracking()
+                .OrderByDescending(article => article.DateUpdated ?? article.DateCreated)
+                .ToListAsync(cancellationToken);
+        }
+
+        public Task<Article?> GetArticleByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            return context.Articles
+                .AsNoTracking()
+                .SingleOrDefaultAsync(article => article.Id == id, cancellationToken);
+        }
+
+        public Task<Article?> GetPublishedArticleByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            return context.Articles
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    article => article.Id == id && article.IsPublished,
+                    cancellationToken);
+        }
+
+        public async Task<Article> CreateArticleAsync(Article article, CancellationToken cancellationToken = default)
+        {
+            context.Articles.Add(article);
+            await context.SaveChangesAsync(cancellationToken);
+            return article;
+        }
+
+        public async Task UpdateArticleAsync(Article article, CancellationToken cancellationToken = default)
+        {
+            context.Articles.Update(article);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<bool> DeleteArticleAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var article = await context.Articles.FindAsync([id], cancellationToken);
+            if (article is null)
+            {
+                return false;
+            }
+
+            context.Articles.Remove(article);
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
         }
     }
 }

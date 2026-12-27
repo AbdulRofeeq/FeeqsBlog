@@ -1,0 +1,94 @@
+@page "/admin"
+@attribute [Authorize(Policy = "AdminOnly")]
+@rendermode InteractiveServer
+@inject ISender Sender
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Admin - FeeqsBlog</PageTitle>
+
+<section class="admin-shell">
+    <div class="admin-heading">
+        <div>
+            <span class="eyebrow">Dashboard</span>
+            <h1>Articles</h1>
+        </div>
+        <a class="admin-primary" href="/admin/articles/new">New article</a>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="admin-empty">Loading articles...</div>
+    }
+    else if (articles.Count == 0)
+    {
+        <div class="admin-empty">
+            <h2>No articles yet</h2>
+            <p>Create your first story to publish to the blog.</p>
+            <a class="admin-primary" href="/admin/articles/new">Create article</a>
+        </div>
+    }
+    else
+    {
+        <div class="admin-table" role="table" aria-label="Articles">
+            <div class="admin-row admin-row-header" role="row">
+                <span>Article</span>
+                <span>Status</span>
+                <span>Updated</span>
+                <span>Actions</span>
+            </div>
+            @foreach (var article in articles)
+            {
+                <div class="admin-row" role="row">
+                    <div class="admin-article-title">
+                        <strong>@article.Title</strong>
+                        <span>@GetExcerpt(article.Content)</span>
+                    </div>
+                    <div>
+                        <span class="status-badge @(article.IsPublished ? "published" : "draft")">
+                            @(article.IsPublished ? "Published" : "Draft")
+                        </span>
+                    </div>
+                    <time>@(article.DateUpdated?.ToString("MMM d, yyyy") ?? article.DateCreated.ToString("MMM d, yyyy"))</time>
+                    <div class="admin-actions">
+                        <a href="/admin/articles/@article.Id/edit">Edit</a>
+                        <button type="button" class="danger-link" @onclick="() => DeleteAsync(article.Id)">Delete</button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<Article> articles = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        articles = await Sender.Send(new GetAllArticlesQuery());
+        isLoading = false;
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", "Delete this article permanently?");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await Sender.Send(new DeleteArticleCommand(id));
+        articles = await Sender.Send(new GetAllArticlesQuery());
+    }
+
+    private static string GetExcerpt(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return "No content";
+        }
+
+        return content.Length <= 90 ? content : $"{content[..90].TrimEnd()}...";
+    }
+}

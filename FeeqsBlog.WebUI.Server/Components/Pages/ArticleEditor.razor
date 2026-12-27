@@ -1,0 +1,138 @@
+@page "/admin/articles/new"
+@page "/admin/articles/{Id:int}/edit"
+@attribute [Authorize(Policy = "AdminOnly")]
+@rendermode InteractiveServer
+@inject ISender Sender
+@inject NavigationManager Navigation
+
+<PageTitle>@(Id == 0 ? "New article" : "Edit article") - Admin</PageTitle>
+
+<section class="admin-shell">
+    <div class="editor-heading">
+        <a class="text-link" href="/admin">All articles</a>
+        <span class="eyebrow">@(Id == 0 ? "Create" : "Edit")</span>
+        <h1>@(Id == 0 ? "New article" : "Edit article")</h1>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="admin-empty">Loading article...</div>
+    }
+    else
+    {
+        <EditForm Model="model" OnValidSubmit="SaveAsync" FormName="ArticleEditor">
+            <DataAnnotationsValidator />
+
+            <div class="editor-layout">
+                <div class="editor-main">
+                    <div class="editor-field">
+                        <label for="title">Title</label>
+                        <InputText id="title" @bind-Value="model.Title" placeholder="Article title" />
+                        <ValidationMessage For="() => model.Title" />
+                    </div>
+
+                    <div class="editor-field">
+                        <label for="content">Content</label>
+                        <InputTextArea id="content" @bind-Value="model.Content" rows="18" placeholder="Write your article..." />
+                    </div>
+                </div>
+
+                <aside class="editor-sidebar">
+                    <h2>Publishing</h2>
+                    <label class="publish-toggle">
+                        <InputCheckbox @bind-Value="model.IsPublished" />
+                        <span>
+                            <strong>Published</strong>
+                            <small>Visible on the public blog</small>
+                        </span>
+                    </label>
+
+                    <div class="editor-actions">
+                        <button class="admin-primary" type="submit">@(Id == 0 ? "Create article" : "Save changes")</button>
+                        <a class="admin-secondary" href="/admin">Cancel</a>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(errorMessage))
+                    {
+                        <p class="editor-error">@errorMessage</p>
+                    }
+                </aside>
+            </div>
+        </EditForm>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ArticleEditorModel model = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        errorMessage = null;
+
+        if (Id == 0)
+        {
+            model = new ArticleEditorModel();
+            isLoading = false;
+            return;
+        }
+
+        var article = await Sender.Send(new GetArticleByIdForAdminQuery(Id));
+        if (article is null)
+        {
+            errorMessage = "This article could not be found.";
+            isLoading = false;
+            return;
+        }
+
+        model = new ArticleEditorModel
+        {
+            Title = article.Title,
+            Content = article.Content,
+            IsPublished = article.IsPublished
+        };
+        isLoading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(model.Title))
+        {
+            errorMessage = "A title is required.";
+            return;
+        }
+
+        if (Id == 0)
+        {
+            await Sender.Send(new CreateArticleCommand(model.Title, model.Content, model.IsPublished));
+        }
+        else
+        {
+            var updated = await Sender.Send(new UpdateArticleCommand(Id, model.Title, model.Content, model.IsPublished));
+            if (!updated)
+            {
+                errorMessage = "This article could not be found.";
+                return;
+            }
+        }
+
+        Navigation.NavigateTo("/admin");
+    }
+
+    public sealed class ArticleEditorModel
+    {
+        [Required]
+        [StringLength(200)]
+        public string Title { get; set; } = "";
+
+        public string? Content { get; set; }
+
+        public bool IsPublished { get; set; }
+    }
+}
